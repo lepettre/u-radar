@@ -51,6 +51,9 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;touch-a
 @keyframes bl{50%{opacity:.2}}
 .row.stall .t{animation:bl 1s steps(2,start) infinite}
 @media (prefers-reduced-motion:reduce){.row.stall .t{animation:none}}
+#top3{top:calc(env(safe-area-inset-top,0px) + 66px);display:flex;justify-content:flex-end;gap:6px}
+.mb{opacity:.45}.mb.on{opacity:1}
+#mU.on{color:#19f0ff;border-color:#19f0ff;text-shadow:0 0 6px #19f0ff}#mS.on{color:#2fe36e;border-color:#2fe36e;text-shadow:0 0 6px #2fe36e}#mB.on{color:#ff8a3d;border-color:#ff8a3d;text-shadow:0 0 6px #ff8a3d}
 #bot{top:0;height:100vh;height:100lvh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 #rows{overflow-y:auto;max-height:30vh;max-height:30lvh;pointer-events:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #rows::-webkit-scrollbar{display:none}
@@ -68,7 +71,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;touch-a
 <div class="scan"></div><div class="vig"></div>
 <div class="hud" id="top"><div id="title">U-RADAR · HAMBURG</div><div id="st">…</div></div>
 <div class="hud" id="top2"><button class="btn sq" id="zo">−</button><button class="btn sq" id="zi">+</button><button class="btn" id="vw">◇ Iso</button><button class="btn" id="cmp">◎ Kompass</button></div>
-<div class="hud" id="bot"><div id="sheet" hidden><input id="q" placeholder="Station suchen" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="res"></div></div><div id="chips"></div><div id="rows"></div><div id="src"><b id="sim" hidden>Simulation, keine Echtzeitdaten (Störung nur zur Demo). </b>Quelle: HOCHBAHN / hvv (Geofox GTI). Auskunft &amp; Tickets: <a href="https://www.hvv.de" target="_blank" rel="noopener">www.hvv.de</a> · Hobbyprojekt von J. Petter, <a href="#" id="mail" rel="nofollow">info [at] jan-petter.de</a></div></div>
+<div class="hud" id="top3"><button class="btn mb on" id="mU">U</button><button class="btn mb on" id="mS">S</button><button class="btn mb on" id="mB">Bus</button></div>
+<div class="hud" id="bot"><div id="sheet" hidden><input id="q" placeholder="Station suchen" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="res"></div></div><div id="chips"></div><div id="rows"></div><div id="src"><b id="sim" hidden>Simulation, keine Echtzeitdaten (Störung nur zur Demo). </b>Quelle: HOCHBAHN / hvv (Geofox GTI). Auskunft &amp; Tickets: <a href="https://www.hvv.de" target="_blank" rel="noopener">www.hvv.de</a> · Hobbyprojekt von J. Petter, <a href="#" id="mail" rel="nofollow">info [at] jan-petter.de</a> · <a href="quellen.html">Quellen</a></div></div>
 
 <script>
 /* ---------- Konfiguration ---------- */
@@ -97,11 +101,16 @@ let stations=[], stById=new Map(), ships=new Map();
 let mode=API?'LIVE':'SIM', lastOk=0, failed=false, busy=false;
 try{view=store.get('view')==='top'?'top':'iso';tI=view==='iso'?1:0;}catch(e){}
 let pins=[];try{pins=JSON.parse(store.get('pins')||'[]').filter(p=>/^S\d+$/.test(p.id))}catch(e){}
+let modes={U:true,S:true,B:true};
+try{const mm=JSON.parse(store.get('modes')||'null');if(mm)modes={U:!!mm.U,S:!!mm.S,B:!!mm.B};}catch(e){}
+const modeStr=()=>['U','S','B'].filter(k=>modes[k]).join('');
+let toastTxt='',toastUntil=0;
+function toast(t){toastTxt=t;toastUntil=Date.now()+3500;hud();}
 let focusId=null, tmp=null;           // Fokus auf eine Station (null = ich)
 let cmpOn=false, lastOri=0, hs=0, hc=1, rotCur=0, cR=1, sR=0;
 
 const COL={U1:'#3d8bff',U2:'#ff4d6d',U3:'#ffd23a',U4:'#2ef2c0'};
-const col=l=>COL[l]||'#b97bff';
+const col=l=>COL[l]||(/^S\d/.test(l)?'#2fe36e':(/^U/.test(l)?'#b97bff':'#ff8a3d'));   // S-Bahn grün, Bus orange
 const C=Math.SQRT1_2, TAU=Math.PI*2;
 
 function resize(){
@@ -211,12 +220,18 @@ function enrich(list){
     }
   }
 }
+function netIdx(lat,lon){let b=-1,bd=1e9;NET.st.forEach((e,i)=>{const dd=Math.hypot((e[2]-lon)*68000,(e[1]-lat)*110540);if(dd<bd){bd=dd;b=i;}});return bd<220?b:-1;}
+function normSt(s){   // Station aus der Suche; U-Bahn-Stationen auf das Netz abbilden, damit die ID stimmt
+  const m=s.modes||'U';
+  if(m.indexOf('U')>=0){const i=netIdx(s.lat,s.lon);if(i>=0)return {id:'S'+i,name:NET.st[i][0],lat:NET.st[i][1],lon:NET.st[i][2],modes:m};}
+  return {id:String(s.id),name:s.name,lat:s.lat,lon:s.lon,modes:m};
+}
 function ingest(data){
   const t0=Date.now();
   stations=data.stations.map(s=>{
     if(/^S\d+$/.test(s.id)) return s;
     let b=-1,bd=1e9;NET.st.forEach((e,i)=>{const dd=Math.hypot((e[2]-s.lon)*68000,(e[1]-s.lat)*110540);if(dd<bd){bd=dd;b=i;}});
-    return bd<220?{...s,id:'S'+b,name:NET.st[b][0],lat:NET.st[b][1],lon:NET.st[b][2]}:s;
+    return (bd<220&&(s.modes||'U').indexOf('U')>=0)?{...s,id:'S'+b,name:NET.st[b][0],lat:NET.st[b][1],lon:NET.st[b][2]}:s;
   });
   enrich(stations);
   stById=new Map(stations.map(s=>[s.id,s]));
@@ -236,7 +251,7 @@ function ingest(data){
       }
     }
     if(sh.stall) sh.hold=(at-t0)/60000;
-    sh.at=at; sh.delay=d.delay||0; sh.dir=d.dir||''; sh.vin=d.vin||null; sh.vout=d.vout||null; sh.end=!!d.end;
+    sh.at=at; sh.delay=d.delay||0; sh.dir=d.dir||''; sh.vin=d.vin||null; sh.vout=d.vout||null; sh.end=!!d.end; sh.mode=d.mode||'U';
   }
   for(const [k,sh] of ships){
     if(!stById.has(sh.sid) || (!seen.has(k) && sh.at>t0+20000)) ships.delete(k);
@@ -247,7 +262,8 @@ async function pull(){
   if(busy) return; busy=true; lastFetchPos={...pos};
   try{
     if(API){
-      const r=await fetch(`${API}/nearby?lat=${pos.lat.toFixed(5)}&lon=${pos.lon.toFixed(5)}&r=1000&p=${encodeURIComponent(pins.map(p=>p.lat.toFixed(5)+','+p.lon.toFixed(5)).join('|'))}`,{cache:'no-store'});
+      const isNet=p=>/^S\d+$/.test(p.id), pc=pins.filter(isNet).map(p=>p.lat.toFixed(5)+','+p.lon.toFixed(5)).join('|'), pi=pins.filter(p=>!isNet(p)).map(p=>p.id).join(',');
+      const r=await fetch(`${API}/nearby?lat=${pos.lat.toFixed(5)}&lon=${pos.lon.toFixed(5)}&r=1000&modes=${modeStr()}&p=${encodeURIComponent(pc)}&ids=${encodeURIComponent(pi)}`,{cache:'no-store'});
       if(!r.ok) throw new Error('HTTP '+r.status);
       ingest(await r.json()); mode='LIVE';
     } else { ingest(simulate()); mode='SIM'; }
@@ -322,10 +338,22 @@ function visible(now){
   for(const sh of ships.values()){
     const st=stById.get(sh.sid); if(!st) continue;
     if(focusId?sh.sid!==focusId:(best.get(sh.tid)||{}).key!==sh.key) continue;
-    const d=dOf(sh,now); if(d<=-1.0||d>MAXMIN) continue;
+    const d=dOf(sh,now); if(d<=-1.0||d>MAXMIN||!modes[sh.mode||'U']) continue;
     out.push({sh,st,d});
   }
-  return out;
+  out.sort((a,b)=>a.d-b.d);
+  const cnt={};   // S-Bahn und Bus: höchstens 4 je Station, sonst wird das Radar zu voll
+  return out.filter(x=>{const m=x.sh.mode||'U';if(m==='U')return true;const k=x.st.id+m;cnt[k]=(cnt[k]||0)+1;return cnt[k]<=4;});
+}
+function listItems(now){   // Liste unten: Fokus-Station, sonst alle gewählten Stationen gemischt nach Zeit, sonst wie das Radar
+  if(focusId||!pins.length) return visible(now);
+  const ps=new Set(pins.map(p=>p.id)),out=[];
+  for(const sh of ships.values()){
+    if(!ps.has(sh.sid)||!modes[sh.mode||'U']) continue;
+    const st=stById.get(sh.sid),d=dOf(sh,now); if(!st||d<=-1.0||d>30) continue;
+    out.push({sh,st,d});
+  }
+  return out.sort((a,b)=>a.d-b.d);
 }
 const dOf=(sh,now)=>sh.stall?sh.hold:(sh.at-now)/60000;
 const stallTxt=(sh,now)=>{const q=Math.max(0,Math.round((now-sh.stallFrom)/1000));return Math.floor(q/60)+':'+String(q%60).padStart(2,'0');};
@@ -496,7 +524,7 @@ function frame(ts){
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function hud(){
   const st=$('#st'),age=lastOk?Math.round((Date.now()-lastOk)/1000):0;
-  let txt=mode==='SIM'?'FAHRPLAN-SIM · nicht live':'LIVE · '+age+'s';
+  let txt=mode==='SIM'?'FAHRPLAN-SIM · nur U-Bahn':'LIVE · '+age+'s';
   txt+=' · '+(pos.real?'GPS':'Hbf-Ersatz'+(locErr?' ('+locErr+')':''));
   $('#sim').hidden=mode!=='SIM';
   $('#vw').textContent=view==='iso'?'◇ Iso':'▢ Oben';
@@ -504,8 +532,8 @@ function hud(){
   cb.classList.toggle('on',cmpOn&&Date.now()-lastOri<=2500);cb.classList.toggle('bad',cmpOn&&Date.now()-lastOri>2500);
   st.classList.toggle('bad',failed||(!pos.real&&!!locErr));
   if(failed) txt='SIGNAL VERLOREN · '+age+'s';
-  st.textContent=txt;
-  const now=Date.now(),list=visible(now).sort((x,y)=>x.d-y.d),rows=$('#rows'),sc=rows.scrollTop;
+  st.textContent=Date.now()<toastUntil?toastTxt:txt;
+  const now=Date.now(),list=listItems(now).sort((x,y)=>x.d-y.d),rows=$('#rows'),sc=rows.scrollTop;
   rows.innerHTML=list.map(({sh,st:s,d})=>{
     return `<div class="row${sh.stall?' stall':''}" style="--c:${sh.stall?'#ff2e4d':col(sh.line)}"><div class="n"><b>${esc(sh.line)}</b>▸ ${esc(sh.dir||'')} <i>ab ${esc(s?s.name:'')}</i></div>`+
       `<div class="t">${sh.stall?'steht '+stallTxt(sh,now):tlabel(d)}${!sh.stall&&sh.delay>=60?' <u>+'+Math.round(sh.delay/60)+'</u>':''}</div></div>`;
@@ -532,6 +560,8 @@ async function toggleCompass(){
   cmpOn=true;lastOri=Date.now();hud();
 }
 $('#cmp').addEventListener('click',toggleCompass);
+function setModes(){['U','S','B'].forEach(k=>$('#m'+k).classList.toggle('on',modes[k]));}
+['U','S','B'].forEach(k=>$('#m'+k).addEventListener('click',()=>{modes[k]=!modes[k];store.set('modes',JSON.stringify(modes));setModes();hud();pull();}));
 $('#mail').addEventListener('click',e=>{e.preventDefault();location.href='mail'+'to:'+['info','jan-petter.de'].join(String.fromCharCode(64));});
 $('#zi').addEventListener('click',()=>{zoomT=clampZ(zoomT*1.4);});
 $('#zo').addEventListener('click',()=>{zoomT=clampZ(zoomT/1.4);});
@@ -556,7 +586,7 @@ const savePins=()=>store.set('pins',JSON.stringify(pins));
 function isPinned(id){return pins.some(p=>p.id===id);}
 function togglePin(st){
   if(isPinned(st.id)) pins=pins.filter(p=>p.id!==st.id);
-  else pins.push({id:st.id,name:st.name,lat:st.lat,lon:st.lon});
+  else { if(pins.length>=5){toast('Höchstens 5 Stationen');return;} pins.push({id:st.id,name:st.name,lat:st.lat,lon:st.lon}); }
   savePins();renderChips();pull();
 }
 function setFocus(id,st){
@@ -581,17 +611,18 @@ function nearbyList(){return netList().map(s=>{const r=relFrom(pos,s.lat,s.lon);
 async function search(){
   const q=$('#q').value.trim(); let list=[];
   try{
-    if(!q) list=nearbyList();
+    if(API&&q.length>=2) list=(await (await fetch(`${API}/stations?q=${encodeURIComponent(q)}&modes=${modeStr()}`)).json()).stations||[];
+    else if(!q) list=API&&stations.length?stations.slice().sort((a,b)=>(a.du||0)-(b.du||0)).slice(0,8):nearbyList();
     else {const k=nrm(q);list=netList().filter(s=>nrm(s.name).includes(k)).sort((a,b)=>(nrm(b.name).startsWith(k)-nrm(a.name).startsWith(k))||a.name.length-b.name.length).slice(0,8);}
   }catch(e){list=[];}
   const res=$('#res');res.textContent='';
   if(!list.length){const d=document.createElement('div');d.textContent=q?'Keine Station gefunden':'Keine Stationen in der Nähe';res.appendChild(d);return;}
   for(const s of list){
     const d=document.createElement('div'),n=document.createElement('span'),i=document.createElement('i');
-    n.textContent=s.name;const u=relFrom(pos,s.lat,s.lon);i.textContent=Math.round(Math.hypot(u.x,u.y))+' m';
+    n.textContent=s.name+(s.modes?'  ['+s.modes.split('').map(c=>c==='B'?'Bus':c).join(' ')+']':'');const u=relFrom(pos,s.lat,s.lon);i.textContent=Math.round(Math.hypot(u.x,u.y))+' m';
     d.append(n,i);
-    d.onclick=()=>{const st={id:String(s.id),name:s.name,lat:s.lat,lon:s.lon};
-      if(!isPinned(st.id)){pins.push(st);savePins();}
+    d.onclick=()=>{const st=normSt(s);
+      if(!isPinned(st.id)){if(pins.length>=5)toast('Höchstens 5 Stationen – nur Fokus');else{pins.push({id:st.id,name:st.name,lat:st.lat,lon:st.lon});savePins();}}
       $('#sheet').hidden=true;setFocus(st.id,st);pull();};
     res.appendChild(d);
   }
@@ -610,7 +641,7 @@ $('#st').addEventListener('click',()=>{locate();pull();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
 setInterval(hud,1000);
 setInterval(pull,POLL_MS);
-renderChips();locate();pull();requestAnimationFrame(frame);
+setModes();renderChips();locate();pull();requestAnimationFrame(frame);
 if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>

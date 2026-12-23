@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quellen &amp; Lizenzen</title>
+<style>body{margin:0;background:#0b0620;color:#d9ccff;font:16px/1.55 -apple-system,Helvetica,Arial,sans-serif;padding:24px 20px 60px;max-width:760px;margin:auto}
+h1{color:#19f0ff;font-size:22px}h2{color:#ffb52e;font-size:16px;margin-top:28px;text-transform:uppercase;letter-spacing:.06em}a{color:#19f0ff}li{margin:8px 0}.w{color:#ff2ea6}small{opacity:.7}</style></head><body>
+<h1>Quellen &amp; Lizenzen</h1>
+<p>U-Radar und Anzeiger sind ein privates Hobbyprojekt von J. Petter und kein Angebot des hvv oder der Hochbahn.</p>
+
+<h2>Fahrplan- und Echtzeitdaten</h2>
+<ul>
+<li><b>Abfahrten, Verspätungen, Verkehrsmeldungen:</b> Hamburger Hochbahn AG / hvv, Schnittstelle Geofox GTI (<a href="https://gti.geofox.de">gti.geofox.de</a>). Nutzung nach den „Bedingungen für die Nutzung von Schnittstellen für Zwecke der Fahrplanauskunft“ (Fassung vom 10.10.2019). Auskunft und Tickets: <a href="https://www.hvv.de">www.hvv.de</a>.</li>
+<li><b>Stationen und Koordinaten (93 U-Bahn-Stationen):</b> abgeleitet aus den hvv-Fahrplandaten (GTFS), Hamburger Verkehrsverbund GmbH, über das <a href="https://suche.transparenz.hamburg.de/dataset/hvv-fahrplandaten-gtfs-januar-2025-bis-dezember-2025">Transparenzportal Hamburg</a>. Lizenz laut Portal: <a href="http://www.govdata.de/dl-de/by-2-0">Datenlizenz Deutschland – Namensnennung – 2.0</a>. Übernommen aus der Datei <code>stationen.geojson</code> des Projekts <a href="https://github.com/gradientD3scent/railflow">RailFlow</a> von gradientD3scent (Code: MIT-Lizenz). <small>Das RailFlow-README nennt für die Daten CC BY 4.0, das Portal dagegen dl-de/by-2.0; hier gilt die Angabe des Portals.</small></li>
+<li><b>Streckenverläufe (Reihenfolge der Stationen je Linie):</b> aus der Datei <code>lines.md</code> des Projekts <a href="https://github.com/jflessau/hvv-pro">HVV Station Quiz</a> von jflessau. <span class="w">Dort habe ich keine Lizenzdatei und keinen Lizenzhinweis gefunden; die Nutzungsrechte sind daher nicht geklärt.</span> Vorgesehen: Autor fragen oder die Verläufe aus den hvv-GTFS-Daten neu ableiten.</li>
+</ul>
+
+<h2>Laufband-Nachrichten (optional)</h2>
+<ul>
+<li>tagesschau.de (ARD-aktuell / NDR), RSS-Feeds; Deutschlandfunk, RSS-Feed. Es werden nur Überschriften mit Quellenangabe angezeigt. Es gelten die Nutzungsbedingungen der Anbieter. Die Feed-Adressen stammen aus öffentlichen Feed-Listen und wurden nicht von mir geprüft.</li>
+<li>Eigene RSS-Links: Verantwortung und Rechte liegen bei der jeweiligen Quelle.</li>
+</ul>
+
+<h2>Schrift, Icons, Grafiken, Code</h2>
+<ul>
+<li><b>Punktmatrix-Schrift (5×7):</b> eigene Bitmap-Glyphen; keine fremde Schriftdatei eingebunden.</li>
+<li><b>App-Icons und Animationen:</b> selbst gezeichnet. Die Icons wurden mit Python und Pillow erzeugt (Pillow: HPND-Lizenz), Pillow wird nicht ausgeliefert.</li>
+<li><b>Programmcode (App, Worker, Bridge):</b> eigener Code ohne eingebundene Fremdbibliotheken. Er läuft auf GitHub Pages, Cloudflare Workers und optional Node.js. Erstellt mit Unterstützung von Claude (Anthropic).</li>
+<li><b>Nur als Nachschlagewerk genutzt, kein Code übernommen:</b> GTI-Anwenderhandbuch der Hochbahn, <a href="https://github.com/vigonotion/pygti">pygti</a> (Apache-2.0) für Feldnamen der Verkehrsmeldungen, die offiziellen <a href="https://github.com/HBTGmbH/gti-example-clients">gti-example-clients</a> für das Signaturverfahren.</li>
+<li><b>Hintergrund zur Optik der Originale:</b> Beschreibung im Artikel von Mert Bulan, <a href="https://alsterrunde.com/the-new-bus-departure-displays-nobody-asked-for/">Alsterrunde</a> (nichts übernommen).</li>
+</ul>
+<p><small>Stand: November 2026. Fehlt etwas oder stimmt eine Angabe nicht, bitte melden.</small></p>
+</body></html>
